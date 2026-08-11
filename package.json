@@ -1,0 +1,19 @@
+{
+  "name": "microservices-nats-assignment",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build:shared": "cd shared && npm install && npm run build",
+    "build:gateway": "cd api-gateway && npm install && npm run build",
+    "build:user": "cd user-service && npm install && npm run build",
+    "build:notification": "cd notification-service && npm install && npm run build",
+    "build:all": "npm run build:shared && npm run build:gateway && npm run build:user && npm run build:notification",
+    "nats:start": ".\\bin\\nats-server.exe -js --auth secret-nats-token-2026",
+    "start:gateway": "cd api-gateway && npm start",
+    "start:user": "cd user-service && npm start",
+    "start:notification": "cd notification-service && npm start",
+    "docker:up": "docker compose up --build",
+    "docker:down": "docker compose down",
+    "test:e2e": "node test-script.js"
+  }
+}

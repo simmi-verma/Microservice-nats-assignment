@@ -1,0 +1,70 @@
+services:
+  nats:
+    image: nats:latest
+    container_name: nats-server
+    ports:
+      - "4222:4222"
+      - "8222:8222" # HTTP monitoring dashboard
+    command: ["-js", "--auth", "secret-nats-token-2026"]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8222/varz"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  user-service:
+    build:
+      context: .
+      dockerfile: user-service/Dockerfile
+    container_name: user-service
+    environment:
+      - PORT=3001
+      - NATS_URL=nats://nats:4222
+      - NATS_AUTH_TOKEN=secret-nats-token-2026
+      - JWT_SECRET=super-secret-jwt-key-2026-production
+      - DB_PATH=./users.db
+    depends_on:
+      nats:
+        condition: service_healthy
+    volumes:
+      - user-db-data:/app/user-service/data
+
+  notification-service:
+    build:
+      context: .
+      dockerfile: notification-service/Dockerfile
+    container_name: notification-service
+    environment:
+      - PORT=3002
+      - NATS_URL=nats://nats:4222
+      - NATS_AUTH_TOKEN=secret-nats-token-2026
+      - DB_PATH=./notifications.db
+    depends_on:
+      nats:
+        condition: service_healthy
+    volumes:
+      - notif-db-data:/app/notification-service/data
+
+  api-gateway:
+    build:
+      context: .
+      dockerfile: api-gateway/Dockerfile
+    container_name: api-gateway
+    ports:
+      - "3000:3000"
+    environment:
+      - PORT=3000
+      - NATS_URL=nats://nats:4222
+      - NATS_AUTH_TOKEN=secret-nats-token-2026
+      - JWT_SECRET=super-secret-jwt-key-2026-production
+    depends_on:
+      nats:
+        condition: service_healthy
+      user-service:
+        condition: service_started
+      notification-service:
+        condition: service_started
+
+volumes:
+  user-db-data:
+  notif-db-data:
